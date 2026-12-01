@@ -115,6 +115,7 @@ td .n{font-weight:700;color:#fff}td .s{color:var(--mute);font-size:12.5px}
 @media(max-width:700px){.c4,.c8{grid-column:1/-1}.c8 .g{grid-template-columns:repeat(2,minmax(0,1fr))}.pane{top:0;bottom:0;width:100vw;border-radius:0}}
 @media(max-width:600px){.search{grid-template-columns:1fr}.hide-s{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+select.pos{width:auto;min-width:52px;padding:4px 22px 4px 8px;font-weight:700;font-size:14px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -359,7 +360,7 @@ function render(){renderDays();const d=getDay(cur);$('#dDate').value=cur;{const 
     <select data-all="ayu" aria-label="Ayudante para todos">${docOpts('','Ayudante para todos…')}</select>
     ${d.blocks.length>1?`<button class="ghost sm" data-a="rmb">Quitar</button>`:''}</div>
     ${b.rows.length?`<div class="tw"><table><thead><tr><th>#</th><th>Hora</th><th>Paciente</th><th class="hide-s">Diagnóstico · Cirugía</th><th class="hide-s">Código · Tiempo</th><th class="hide-s">Anestesia</th><th class="hide-s">Equipo</th><th>LE</th><th></th></tr></thead><tbody>
-    ${b.rows.map((r,ri)=>{const m=missing(r);return`<tr data-r="${ri}" draggable="true"><td class="n">${esc(r.num)}</td><td class="hr">${esc(r.hora)}</td><td><div class="n">${esc(r.nombre||'—')}</div><div class="s">${esc(r.rut)} · ficha ${esc(r.ficha||'—')} · ${esc(r.edad||'—')} a.</div></td>
+    ${b.rows.map((r,ri)=>{const m=missing(r);return`<tr data-r="${ri}" draggable="true"><td class="n"><select class="pos" data-pos="${ri}" aria-label="Mover a la posición" title="Elegir posición">${b.rows.map((_,i)=>`<option value="${i}" ${i==ri?'selected':''}>${i+1}</option>`).join('')}</select></td><td class="hr">${esc(r.hora)}</td><td><div class="n">${esc(r.nombre||'—')}</div><div class="s">${esc(r.rut)} · ficha ${esc(r.ficha||'—')} · ${esc(r.edad||'—')} a.</div></td>
       <td class="hide-s"><div>${esc(r.diag||'—')}</div><div class="s">${esc(r.cir||'—')}</div></td><td class="hide-s"><div>${esc(r.cod||'—')}</div><div class="s">${esc(r.tcir||'—')}</div></td><td class="hide-s">${esc(r.anest||'—')}</td>
       <td class="hide-s"><div>${esc(r.cir1||'—')}</div><div class="s">${esc(r.ayu||'')}</div></td><td>${m.length?`<span class="chip no">Falta ${m.length}</span>`:`<span class="chip ok">OK</span>`}<div class="s">${esc((r.le||'').replace(/\s*\(.*\)/,''))}</div></td>
       <td class="mv"><button class="ghost sm" data-a="top" title="Pasar a #1">⤒</button><button class="ghost sm" data-a="up" aria-label="Subir">↑</button><button class="ghost sm" data-a="dn" aria-label="Bajar">↓</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Sin pacientes en este pabellón. Busca un RUT arriba para agregar.</div>'}</div>`).join('')}
@@ -368,6 +369,7 @@ $('#dDate').addEventListener('change',e=>{if(e.target.value){cur=e.target.value;
 $('#bAddBlk').addEventListener('change',e=>{const o=e.target.value;if(!o)return;blockFor(cur,o);saveDays();render();toast(o+' agregado a este día')});
 $('#blocks').addEventListener('change',e=>{const c=e.target.closest('[data-b]');if(!c)return;const b=getDay(cur).blocks[+c.dataset.b];
   if(e.target.dataset.bk){const v=e.target.value;if(e.target.dataset.bk=='or'&&getDay(cur).blocks.some(x=>x!==b&&x.or==v)){toast(v+' ya existe en este día');render();return}b[e.target.dataset.bk]=v;if(e.target.dataset.bk=='or')b.area=areaOf(v);saveDays();render()}
+  if(e.target.dataset.pos!=null){const from=+e.target.dataset.pos,to=+e.target.value;if(from!==to){let row;keepHoras([b],()=>{row=b.rows.splice(from,1)[0];b.rows.splice(to,0,row)});renumber(b);saveDays();render();toast(`${row.nombre||'Paciente'} quedó #${to+1} en ${b.or}`)}return}
   if(e.target.dataset.all&&e.target.value){b.rows.forEach(r=>r[e.target.dataset.all]=e.target.value);b['def_'+e.target.dataset.all]=e.target.value;saveDays();render();toast('Aplicado a todo el pabellón')}});
 $('#blocks').addEventListener('click',e=>{const c=e.target.closest('[data-b]');if(!c||e.target.closest('select'))return;const d=getDay(cur),bi=+c.dataset.b,b=d.blocks[bi];const a=e.target.closest('[data-a]');const tr=e.target.closest('tr[data-r]');const ri=tr?+tr.dataset.r:-1;
   if(a){const A=a.dataset.a;if(A=='rmb'){if(b.rows.length){toast('Mueve o elimina primero los pacientes de este pabellón');return}d.blocks.splice(bi,1)}
